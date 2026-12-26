@@ -142,7 +142,7 @@ footer p{margin:0 0 6px;max-width:70ch}
 </main>
 <script>
 (() => {
-  const PER = 24, NEW_DAYS = 3, SHELVES = ["ครัว", "ทำความสะอาด", "แก้วน้ำ · ปิ่นโต", "จัดเก็บ", "ห้องนอน · ห้องน้ำ", "เทศกาล", "อากาศ · กันยุง", "สวน · นอกบ้าน"];
+  const PER = 24, NEW_DAYS = 3, MANY = 200, PAUSE = 150, SHELVES = ["ครัว", "ทำความสะอาด", "แก้วน้ำ · ปิ่นโต", "จัดเก็บ", "ห้องนอน · ห้องน้ำ", "เทศกาล", "อากาศ · กันยุง", "สวน · นอกบ้าน"];
   const $ = (id) => document.getElementById(id);
   const cards = [...document.querySelectorAll('.card')], tabs = [...document.querySelectorAll('.shelves button')];
   const now = Date.now();
@@ -197,13 +197,16 @@ footer p{margin:0 0 6px;max-width:70ch}
     }
     add('›', page + 1, 'หน้าถัดไป');
   };
-  const pick = (s) => { shelf = s; page = 1; keep(); show(); };
-  $('q').addEventListener('input', () => { q = $('q').value; page = 1; keep(); show(); });
-  $('q').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('q').blur(); });
-  $('clear').onclick = () => { q = $('q').value = ''; page = 1; keep(); show(); $('q').focus(); };
-  $('reset').onclick = () => { q = $('q').value = ''; pick(''); };
+  // a big shop waits for a pause in typing; a small one answers every key (user, 2026-12-26)
+  let wait = 0;
+  const typed = () => { clearTimeout(wait); q = $('q').value; page = 1; keep(); show(); };
+  const pick = (s) => { clearTimeout(wait); q = $('q').value; shelf = s; page = 1; keep(); show(); };
+  $('q').addEventListener('input', () => { clearTimeout(wait); if (cards.length > MANY) wait = setTimeout(typed, PAUSE); else typed(); });
+  $('q').addEventListener('keydown', (e) => { if (e.key === 'Enter') { typed(); $('q').blur(); } });
+  $('clear').onclick = () => { $('q').value = ''; typed(); $('q').focus(); };
+  $('reset').onclick = () => { $('q').value = ''; pick(''); };
   tabs.forEach(b => b.onclick = () => { pick(b.dataset.shelf); b.scrollIntoView({block: 'nearest', inline: 'center'}); });
-  addEventListener('popstate', () => { read(); show(); });
+  addEventListener('popstate', () => { clearTimeout(wait); read(); show(); });
   $('bar').hidden = false;
   read(); show();
 })();
